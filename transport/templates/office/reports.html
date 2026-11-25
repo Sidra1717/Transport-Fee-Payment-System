@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Report {{ semester.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Semester report</h1><p>{{ semester.name }} &middot; {{ semester.start_date|nice_date }} to {{ semester.end_date|nice_date }} &middot; generated {{ today|nice_date }}</p></div>
+  <form method="get" class="filters no-print" style="margin:0">
+    <select name="semester" onchange="this.form.submit()">
+      {% for s in semesters %}<option value="{{ s.id }}" {{ 'selected' if s.id == semester.id }}>{{ s.name }}</option>{% endfor %}
+    </select>
+    <button class="btn secondary" type="button" onclick="window.print()">Print</button>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="card-head"><h2>Collection by route</h2><a class="no-print" href="{{ url_for('office.reports', semester=semester.id, format='collection_csv') }}">Download CSV</a></div>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Route</th><th class="num">Fee</th><th class="num">Paid</th><th class="num">Unpaid</th><th class="num">Collected</th><th class="num">of which late fees</th><th class="num">Refunded</th><th class="num">Net</th></tr></thead>
+    <tbody>
+    {% for r in by_route %}
+      <tr><td><b class="mono">{{ r.code }}</b> {{ r.name }}</td><td class="num">{{ r.fee|money }}</td><td class="num">{{ r.paid_count }}</td>
+        <td class="num">{{ r.unpaid_count }}</td><td class="num">{{ r.collected|money }}</td><td class="num">{{ r.late_fees|money }}</td>
+        <td class="num">{{ r.refunded|money }}</td><td class="num"><b>{{ r.net|money }}</b></td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td>Total</td><td></td><td class="num">{{ totals.paid_count }}</td><td class="num">{{ totals.unpaid_count }}</td>
+        <td class="num">{{ totals.collected|money }}</td><td class="num">{{ totals.late_fees|money }}</td><td class="num">{{ totals.refunded|money }}</td><td class="num">{{ totals.net|money }}</td></tr>
+    </tfoot>
+  </table>
+  </div>
+</div>
+
+<div class="card flush" id="defaulters">
+  <div class="card-head"><h2>Defaulters</h2>{% if defaulters %}<a class="no-print" href="{{ url_for('office.reports', semester=semester.id, format='defaulters_csv') }}">Download CSV</a>{% endif %}</div>
+  {% if today <= semester.due_date %}
+    <div class="empty">The due date ({{ semester.due_date|nice_date }}) hasn't passed yet, so nobody is a defaulter. Students registered but not paid: {{ totals.unpaid_count }}.</div>
+  {% elif defaulters %}
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Roll no</th><th>Name</th><th>Route / stop</th><th>Mobile</th><th class="num">Days late</th><th class="num">Owes now</th></tr></thead>
+    <tbody>
+    {% for d in defaulters %}
+      <tr><td class="mono"><a href="{{ url_for('office.student_detail', student_id=d.student_id) }}">{{ d.roll_no }}</a></td><td>{{ d.full_name }}</td>
+        <td>{{ d.route_code }} &middot; {{ d.stop_name }}</td><td>{{ d.phone }}</td><td class="num">{{ d.days_late }}</td>
+        <td class="num">{{ d.total_due|money }}<br><small>incl. late {{ d.late_fee|money }}</small></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <div class="empty">No defaulters. Everyone who registered has paid.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Choose route{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Choose your route</h1>
+    <p>{{ semester.name if semester }} &middot; fees are for the whole semester</p>
+  </div>
+</div>
+
+{% if not semester %}
+  <div class="notice">Registration isn't open right now.</div>
+{% else %}
+  {% if late_fee %}
+    <div class="notice red"><p>The due date ({{ semester.due_date|nice_date }}) has passed. A late fee of {{ late_fee|money }} will be added if you pay today.</p></div>
+  {% endif %}
+
+  <form method="post" data-once>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="route-list">
+      {% for route, stops in routes %}
+        {% set chosen = pending and pending.route_id == route.id %}
+        <div class="route-option {{ 'selected' if chosen }}">
+          <label>
+            <input type="radio" name="route_id" value="{{ route.id }}" {{ 'checked' if chosen }} required>
+            <span class="code">{{ route.code }}</span>
+            <span class="rname">{{ route.name }}<br><small>{{ stops|length }} stops &middot; first pickup {{ stops[0].pickup_time if stops else '-' }}</small></span>
+            <span class="fee">{{ route.fee|money }}</span>
+          </label>
+          <div class="stops">
+            {% for stop in stops %}
+              <label class="stop-choice">
+                <input type="radio" name="stop_id" value="{{ stop.id }}"
+                       {{ 'checked' if pending and pending.stop_id == stop.id }} {{ 'disabled' if not chosen }}>
+                {{ stop.name }}
+                <span class="time">{{ stop.pickup_time or '' }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty card">No routes have been set up yet.</div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:18px;display:flex;gap:10px;align-items:center">
+      <button class="btn" type="submit">Continue to payment</button>
+      <span class="muted">You can still change this until you pay.</span>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

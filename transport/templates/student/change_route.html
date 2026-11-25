@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Change route{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Change route or stop</h1>
+    <p>Currently on <b>{{ current_route.code }} &middot; {{ current_route.name }}</b>, stop {{ current_stop.name }}</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('student.dashboard') }}">Back</a>
+</div>
+
+{% if pending %}
+  <div class="notice">
+    <p>You already asked to move to <b>{{ pending_route.code }}</b>. Pay the difference or cancel that change before choosing another route.</p>
+    <a class="btn small" href="{{ url_for('student.pay') }}">Pay difference</a>
+  </div>
+{% else %}
+<div class="cols">
+  <form method="post" data-once>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="route-list">
+      {% for route, quote, is_current in options %}
+        <div class="route-option {{ 'selected' if is_current }}">
+          <label>
+            <input type="radio" name="route_id" value="{{ route.id }}" {{ 'checked' if is_current }} required>
+            <span class="code">{{ route.code }}</span>
+            <span class="rname">{{ route.name }}{% if is_current %} <small>(your route)</small>{% endif %}<br>
+              <small>Fee {{ route.fee|money }}</small></span>
+            <span class="fee">
+              {% if is_current %}<small class="muted">stop change only</small>
+              {% elif quote.difference > 0 %}<span class="diff-up">pay {{ quote.difference|money }}</span>
+              {% elif quote.difference < 0 %}<span class="diff-down">refund {{ (-quote.difference)|money }}</span>
+              {% else %}<small class="muted">no charge</small>{% endif %}
+            </span>
+          </label>
+          <div class="stops">
+            {% for stop in stops[route.id] %}
+              <label class="stop-choice">
+                <input type="radio" name="stop_id" value="{{ stop.id }}" {{ 'checked' if stop.id == current_stop.id }} {{ 'disabled' if not is_current }}>
+                {{ stop.name }} <span class="time">{{ stop.pickup_time or '' }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn" type="submit">Continue</button>
+    </div>
+  </form>
+
+  <div class="card">
+    <h3>How the difference is worked out</h3>
+    <p>You only pay for (or get back) the part of the semester that is left.</p>
+    {% set q = options[0][1] %}
+    <dl class="kv" style="font-size:.9rem">
+      <dt>Semester</dt><dd>{{ semester.start_date|nice_date }} &ndash; {{ semester.end_date|nice_date }}</dd>
+      <dt>Days left</dt><dd>{{ q.remaining_days }} of {{ q.total_days }}</dd>
+    </dl>
+    <p class="muted" style="font-size:.88rem;margin-top:10px">Difference = (new fee &minus; current fee) &times; days left &divide; total days, rounded to the nearest Rs 10. No late fee is added on a route change.</p>
+    <hr class="soft">
+    <p style="font-size:.9rem"><b>Costs more:</b> your current pass keeps working until you pay the difference. Then it stops working and you get a new pass.</p>
+    <p style="font-size:.9rem"><b>Costs less or same:</b> you're moved right away. Any refund goes back to the card or wallet you paid with, once the office processes it.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

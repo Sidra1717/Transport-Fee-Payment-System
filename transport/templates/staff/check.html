@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Check pass{% endblock %}
+{% block content %}
+<div class="check-wrap">
+  <form method="post" class="bus-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      {% if bus %}On bus <b>{{ bus.bus_no }}</b> &middot; {{ routes[bus.route_id].code }}
+      {% else %}Which bus are you on?{% endif %}
+    </div>
+    <select name="bus_id" onchange="this.form.submit()" aria-label="Bus">
+      <option value="">{{ "Change bus" if bus else "Select bus" }}</option>
+      {% for b in buses %}
+        <option value="{{ b.id }}" {{ 'selected' if bus and b.id == bus.id }}>{{ b.bus_no }} ({{ routes[b.route_id].code }})</option>
+      {% endfor %}
+    </select>
+    <noscript><button class="btn small secondary" type="submit">Set</button></noscript>
+  </form>
+
+  <div class="card">
+    <form method="get" action="{{ url_for('staff.check') }}">
+      <div class="field">
+        <label for="code">Pass code</label>
+        <input id="code" name="code" class="code-input" type="text" placeholder="TP-XXXXXXXX-XXXX"
+               autocomplete="off" autocapitalize="characters" {{ 'autofocus' if not result }} required>
+        <div class="hint">Scan the QR on the student's phone with your camera, or type the code under it.</div>
+      </div>
+      <button class="btn big block" type="submit" {{ 'disabled' if not bus }}>Check pass</button>
+    </form>
+
+    {% if result %}
+      <div class="verdict {{ 'ok' if result.valid else 'bad' }}">
+        <div class="big">{{ "VALID" if result.valid else "REJECTED" }} &ndash; {{ result.title }}</div>
+        <div>{{ result.detail }}</div>
+        {% if result.student %}
+          <div class="who">
+            <b>{{ result.student.full_name }}</b> <span class="mono">{{ result.student.login_id }}</span><br>
+            <small>Pass {{ result.bus_pass.code }} &middot; {{ result.route.code }} &middot; {{ result.stop.name }}</small>
+          </div>
+        {% endif %}
+        <div class="mono muted" style="margin-top:6px;font-size:.8rem">Checked: {{ code|upper }}</div>
+      </div>
+      {% if not result.valid %}
+        <a class="btn danger block" href="{{ url_for('staff.report', roll_no=result.student.login_id if result.student else '', code=code, reason=reasons.get(result.result, 'Other')) }}">Report this student</a>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="card flush">
+    <div class="card-head"><h2>My recent checks</h2><a href="{{ url_for('staff.report') }}">Report student without pass</a></div>
+    {% if recent %}
+    <table class="data">
+      <tbody>
+      {% for c in recent %}
+        <tr>
+          <td class="nowrap">{{ c.checked_at[11:16] }}</td>
+          <td>{{ c.full_name or '-' }} <small class="mono">{{ c.roll_no or c.code }}</small></td>
+          <td class="right"><span class="pill {{ c.result }}">{{ c.result|replace('_', ' ') }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No checks yet today.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

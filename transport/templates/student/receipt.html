@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ payment.reference }}{% endblock %}
+{% block content %}
+<div class="no-print" style="display:flex;justify-content:space-between;max-width:680px;margin:0 auto 12px">
+  <a href="{{ url_for('student.history') }}">&larr; Payment history</a>
+  <button class="btn secondary small" onclick="window.print()">Print / save as PDF</button>
+</div>
+
+<div class="receipt">
+  <div class="receipt-head">
+    <div>
+      <h1>Transport Fee Receipt</h1>
+      <div class="muted">FAST-NUCES Karachi Campus &middot; Transport Office</div>
+    </div>
+    <div class="right">
+      {% if payment.status == 'refunded' %}<span class="stamp refunded">REFUNDED</span>
+      {% else %}<span class="stamp">PAID</span>{% endif %}
+    </div>
+  </div>
+
+  <dl class="kv">
+    <dt>Receipt no.</dt><dd class="mono">{{ payment.reference }}</dd>
+    <dt>Paid on</dt><dd>{{ payment.paid_at|nice_datetime }}</dd>
+    <dt>Student</dt><dd>{{ student.full_name }} ({{ student.login_id }})</dd>
+    <dt>Semester</dt><dd>{{ semester.name }}</dd>
+    <dt>Route / stop</dt><dd>{{ route.code }} {{ route.name }} &middot; {{ stop.name }}</dd>
+    <dt>Paid with</dt><dd>{{ payment.paid_from }}</dd>
+    <dt>Bank transaction</dt><dd class="mono">{{ payment.gateway_txn_id }}</dd>
+  </dl>
+
+  <table>
+    <tr><td>{{ payment.purpose_label }}</td><td>{{ payment.route_fee|money }}</td></tr>
+    {% if payment.late_fee %}<tr><td>Late fee</td><td>{{ payment.late_fee|money }}</td></tr>{% endif %}
+    <tr class="total"><td>Total paid</td><td>{{ payment.amount|money }}</td></tr>
+    {% if refunded %}<tr><td>Refunded</td><td>-{{ refunded|money }}</td></tr>{% endif %}
+  </table>
+
+  {% if bus_pass %}
+    <p>Bus pass: <span class="mono">{{ bus_pass.code }}</span>
+      {% if bus_pass.status == 'revoked' %}<span class="pill revoked">no longer valid</span>{% endif %}</p>
+  {% endif %}
+
+  <p class="fine">This is a computer-generated receipt and does not need a signature. Payments are processed through a
+    sandbox gateway for this project; no real money was charged. Keep the receipt number if you need to contact the transport office.</p>
+</div>
+{% endblock %}

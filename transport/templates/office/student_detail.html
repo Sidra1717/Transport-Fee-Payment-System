@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ student.login_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ student.full_name }}</h1>
+    <p><span class="mono">{{ student.login_id }}</span> &middot; {{ student.email }} &middot; {{ student.phone }}</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('office.students') }}">All students</a>
+</div>
+
+<div class="cols">
+  <div>
+    <div class="card flush">
+      <div class="card-head"><h2>Route registrations</h2></div>
+      <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Semester</th><th>Route</th><th>Stop</th><th>Status</th><th>Since</th></tr></thead>
+        <tbody>
+        {% for r in registrations %}
+          <tr><td>{{ r.semester_name }}</td><td><b class="mono">{{ r.route_code }}</b> {{ r.route_name }}{% if r.replaces_id %} <small class="muted">(change)</small>{% endif %}</td>
+            <td>{{ r.stop_name }}</td><td><span class="pill {{ r.status }}">{{ r.status|capitalize }}</span></td>
+            <td class="nowrap">{{ (r.activated_at or r.created_at)|nice_date }}</td></tr>
+        {% else %}<tr><td colspan="5" class="empty">Never registered.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="card flush">
+      <div class="card-head"><h2>Payments</h2></div>
+      <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Reference</th><th>For</th><th class="num">Amount</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for p in payments %}
+          <tr><td class="mono">{{ p.reference }}<br><small class="muted">{{ (p.paid_at or p.created_at)|nice_datetime }}</small></td>
+            <td>{{ p.semester_name }} &middot; {{ "Route change" if p.purpose == 'route_change' else "Semester fee" }} ({{ p.route_code }})</td>
+            <td class="num">{{ p.amount|money }}</td><td><span class="pill {{ p.status }}">{{ p.status|capitalize }}</span></td></tr>
+        {% else %}<tr><td colspan="4" class="empty">No payments.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="card flush">
+      <div class="card-head"><h2>Passes &amp; refunds</h2></div>
+      <div class="table-wrap">
+      <table class="data">
+        <tbody>
+        {% for p in passes %}
+          <tr><td class="mono">{{ p.code }}</td><td>{{ p.route_code }} &middot; {{ p.semester_name }}</td>
+            <td><span class="pill {{ p.status }}">{{ p.status|capitalize }}</span>{% if p.revoke_reason %} <small>{{ p.revoke_reason }}</small>{% endif %}</td></tr>
+        {% endfor %}
+        {% for r in refunds %}
+          <tr><td class="mono">{{ r.reference }}</td><td>Refund: {{ r.reason }}</td>
+            <td><span class="pill {{ r.status }}">{{ r.amount|money }} {{ r.status }}</span></td></tr>
+        {% endfor %}
+        {% if not passes and not refunds %}<tr><td class="empty">None.</td></tr>{% endif %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Cancel transport</h2>
+    {% if semester %}
+      <p class="muted">Cancels this student's registration for {{ semester.name }}, stops the pass immediately and refunds whatever they've paid this semester that hasn't been refunded already.</p>
+      <form method="post" action="{{ url_for('office.cancel_student', student_id=student.id) }}"
+            data-confirm="Cancel transport for {{ student.login_id }} and refund them?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="reason">Reason</label><input id="reason" name="reason" type="text" placeholder="Withdrew from transport / semester freeze" required></div>
+        <button class="btn danger block" type="submit">Cancel and refund</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

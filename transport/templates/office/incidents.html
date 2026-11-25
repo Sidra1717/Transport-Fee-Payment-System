@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Reports from buses{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Reports from buses</h1><p>Students reported by bus staff for riding without a valid pass.</p></div>
+  <form class="filters" method="get" style="margin:0">
+    <select name="status" onchange="this.form.submit()">
+      <option value="open" {{ 'selected' if status == 'open' }}>Open</option>
+      <option value="closed" {{ 'selected' if status == 'closed' }}>Dealt with</option>
+      <option value="" {{ 'selected' if not status }}>All</option>
+    </select>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>When</th><th>Bus</th><th>Student</th><th>Reason</th><th>Notes</th><th>Reported by</th><th></th></tr></thead>
+    <tbody>
+    {% for i in rows %}
+      <tr>
+        <td class="nowrap">{{ i.created_at|nice_datetime }}</td>
+        <td class="mono">{{ i.bus_no or '-' }}<br><small>{{ i.route_code or '' }}</small></td>
+        <td>{{ i.student_name or "Not identified" }}<br><small class="mono">{{ i.roll_no or '' }}</small>
+          {% if i.pass_code %}<br><small class="mono muted">{{ i.pass_code }}</small>{% endif %}</td>
+        <td>{{ i.reason }}</td>
+        <td><small>{{ i.notes or '' }}</small></td>
+        <td>{{ i.reporter }}</td>
+        <td class="right">
+          {% if i.status == 'open' %}
+          <form method="post" action="{{ url_for('office.close_incident', incident_id=i.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small secondary" type="submit">Mark dealt with</button>
+          </form>
+          {% else %}<span class="pill closed">Closed</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="empty">No reports.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

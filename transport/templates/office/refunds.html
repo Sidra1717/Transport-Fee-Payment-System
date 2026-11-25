@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Refunds{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Refunds</h1><p>Route-change refunds wait here until you send them. To cancel a student's transport completely, open the student's page.</p></div>
+</div>
+
+<div class="card flush">
+  <div class="card-head"><h2>Waiting to be sent</h2></div>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Requested</th><th>Student</th><th>Reason</th><th>Original payment</th><th class="num">Refund</th><th></th></tr></thead>
+    <tbody>
+    {% for r in pending %}
+      <tr>
+        <td class="nowrap">{{ r.created_at|nice_datetime }}</td>
+        <td>{{ r.full_name }}<br><small class="mono">{{ r.roll_no }}</small></td>
+        <td>{{ r.reason }}</td>
+        <td class="mono">{{ r.payment_ref }}<br><small>{{ r.payment_amount|money }}</small></td>
+        <td class="num"><b>{{ r.amount|money }}</b></td>
+        <td class="right">
+          <form method="post" action="{{ url_for('office.process_refund', refund_id=r.id) }}" data-confirm="Send {{ r.amount|money }} back to {{ r.roll_no }}?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small" type="submit">Send refund</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">Nothing waiting.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="card-head"><h2>Recently sent</h2></div>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Sent</th><th>Ref</th><th>Student</th><th>Reason</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+    {% for r in done %}
+      <tr><td class="nowrap">{{ r.completed_at|nice_datetime }}</td><td class="mono">{{ r.reference }}</td>
+        <td>{{ r.full_name }} <small class="mono">{{ r.roll_no }}</small></td><td>{{ r.reason }}</td><td class="num">{{ r.amount|money }}</td></tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">No refunds sent yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

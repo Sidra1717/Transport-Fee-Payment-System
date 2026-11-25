@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Report student{% endblock %}
+{% block content %}
+<div class="check-wrap">
+  <div class="page-head"><div><h1>Report a student</h1><p>For someone riding without a valid pass. Goes straight to the transport office.</p></div></div>
+  <div class="card">
+    <form method="post" data-once>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="bus_id">Bus</label>
+        <select id="bus_id" name="bus_id" required>
+          <option value="">Select bus</option>
+          {% for b in buses %}<option value="{{ b.id }}" {{ 'selected' if bus and bus.id == b.id }}>{{ b.bus_no }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="reason">What happened</label>
+        <select id="reason" name="reason" required>
+          {% for r in reasons %}<option {{ 'selected' if prefill.reason == r }}>{{ r }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="roll_no">Roll number</label>
+          <input id="roll_no" name="roll_no" type="text" value="{{ prefill.roll_no }}" placeholder="23K-0412" autocapitalize="characters">
+          <div class="hint">From their university card, if they show it.</div>
+        </div>
+        <div class="field">
+          <label for="pass_code">Pass code shown (if any)</label>
+          <input id="pass_code" name="pass_code" type="text" class="mono" value="{{ prefill.pass_code }}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="description">Notes</label>
+        <textarea id="description" name="description" rows="3" placeholder="Stop where they got on, what they said, description if no ID..."></textarea>
+      </div>
+      <button class="btn danger block" type="submit">Send report</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

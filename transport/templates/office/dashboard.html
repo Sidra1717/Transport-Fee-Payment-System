@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ semester.name }} overview</h1>
+    <p>Due date {{ semester.due_date|nice_date }} &middot; {{ semester.late_fee_rule_text() }}
+      {% if late_fee_today %} &middot; <b>late fee today: {{ late_fee_today|money }}</b>{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('office.reports') }}">Semester report</a>
+    <a class="btn" href="{{ url_for('office.roster') }}">Route lists</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="label">Collected</div><div class="value">{{ summary.collected|money }}</div>
+    <div class="sub">{{ summary.refunded|money }} refunded</div></div>
+  <a class="stat" href="{{ url_for('office.roster') }}"><div class="label">Students paid</div><div class="value">{{ summary.students_paid }}</div>
+    <div class="sub">{{ summary.paid_today }} paid today</div></a>
+  <a class="stat {{ 'warn' if summary.students_unpaid }}" href="{{ url_for('office.reports') }}#defaulters"><div class="label">Registered, not paid</div><div class="value">{{ summary.students_unpaid }}</div>
+    <div class="sub">{{ "past due date" if today > semester.due_date else "before due date" }}</div></a>
+  <a class="stat {{ 'warn' if summary.unverified }}" href="{{ url_for('office.payments', status='paid') }}"><div class="label">Not verified yet</div><div class="value">{{ summary.unverified }}</div>
+    <div class="sub">paid payments to check</div></a>
+</div>
+
+{% if summary.processing or summary.pending_refunds or summary.open_incidents %}
+<div class="notice">
+  <p>
+  {% if summary.processing %}<a href="{{ url_for('office.payments', status='processing') }}">{{ summary.processing }} payment(s)</a> waiting for bank confirmation. {% endif %}
+  {% if summary.pending_refunds %}<a href="{{ url_for('office.refunds') }}">{{ summary.pending_refunds }} refund(s)</a> to process. {% endif %}
+  {% if summary.open_incidents %}<a href="{{ url_for('office.incidents') }}">{{ summary.open_incidents }} report(s)</a> from bus staff. {% endif %}
+  </p>
+</div>
+{% endif %}
+
+<div class="cols">
+  <div class="card flush">
+    <div class="card-head"><h2>By route</h2><a href="{{ url_for('office.routes') }}">Edit routes &amp; fees</a></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Route</th><th class="num">Fee</th><th class="num">Paid</th><th class="num">Unpaid</th><th>Paid %</th><th class="num">Net collected</th></tr></thead>
+        <tbody>
+        {% for r in by_route %}
+          <tr>
+            <td><a href="{{ url_for('office.roster', route=r.id) }}"><b class="mono">{{ r.code }}</b></a> {{ r.name }}{% if not r.is_active %} <span class="pill">inactive</span>{% endif %}</td>
+            <td class="num">{{ r.fee|money }}</td>
+            <td class="num">{{ r.paid_count }}</td>
+            <td class="num">{{ r.unpaid_count }}</td>
+            <td><div class="bar" title="{{ r.paid_pct }}%"><span style="width:{{ r.paid_pct }}%"></span></div></td>
+            <td class="num">{{ r.net|money }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card flush">
+    <div class="card-head"><h2>Latest bus reports</h2><a href="{{ url_for('office.incidents') }}">All</a></div>
+    {% if incidents %}
+      <table class="data"><tbody>
+      {% for i in incidents %}
+        <tr><td><b>{{ i.reason }}</b> <small class="muted">{{ i.bus_no }}</small><br>
+          <small>{{ i.student_name or i.roll_no or "Unknown student" }} &middot; {{ i.created_at|nice_datetime }}</small></td></tr>
+      {% endfor %}
+      </tbody></table>
+    {% else %}<div class="empty">Nothing reported.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

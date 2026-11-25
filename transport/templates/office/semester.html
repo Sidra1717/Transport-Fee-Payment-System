@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Semester settings{% endblock %}
+{% macro semester_form(s, mode) %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="mode" value="{{ mode }}">
+  <div class="field">
+    <label>Semester name</label>
+    <input name="name" type="text" value="{{ s.name if s }}" placeholder="Spring 2027" required>
+  </div>
+  <div class="row three">
+    <div class="field"><label>Starts</label><input name="start_date" type="date" value="{{ s.start_date.isoformat() if s }}" required></div>
+    <div class="field"><label>Fee due by</label><input name="due_date" type="date" value="{{ s.due_date.isoformat() if s }}" required></div>
+    <div class="field"><label>Ends</label><input name="end_date" type="date" value="{{ s.end_date.isoformat() if s }}" required></div>
+  </div>
+  <h3 style="margin-top:6px">Late fee rule</h3>
+  <div class="row three">
+    <div class="field">
+      <label>Type</label>
+      <select name="late_fee_type">
+        <option value="none" {{ 'selected' if s and s.late_fee_type == 'none' }}>No late fee</option>
+        <option value="flat" {{ 'selected' if s and s.late_fee_type == 'flat' }}>Flat amount</option>
+        <option value="per_day" {{ 'selected' if not s or s.late_fee_type == 'per_day' }}>Per day late</option>
+      </select>
+    </div>
+    <div class="field"><label>Amount (Rs)</label><input name="late_fee_amount" type="number" min="0" value="{{ s.late_fee_amount if s else 100 }}">
+      <div class="hint">Flat: charged once. Per day: x days late.</div></div>
+    <div class="field"><label>Maximum (Rs)</label><input name="late_fee_cap" type="number" min="0" value="{{ s.late_fee_cap if s else 2000 }}">
+      <div class="hint">Per day only. 0 = no limit.</div></div>
+  </div>
+  <button class="btn" type="submit">{{ "Save" if mode == 'edit' else "Create and make current" }}</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head"><div><h1>Semester &amp; late fee</h1><p>Dates and the late-fee rule students are charged by.</p></div></div>
+
+<div class="cols">
+  <div class="card">
+    {% if semester %}
+      <h2>Current: {{ semester.name }}</h2>
+      <div class="notice blue"><p>Rule now: <b>{{ semester.late_fee_rule_text() }}</b>. A student paying today would be charged {{ example_fee|money }} late fee.
+        The late fee is worked out when the student opens the payment page, and that amount is held for 15 minutes.</p></div>
+      {{ semester_form(semester, 'edit') }}
+    {% else %}
+      <h2>Set up the first semester</h2>
+      {{ semester_form(None, 'new') }}
+    {% endif %}
+  </div>
+
+  <div>
+    {% if semester %}
+    <div class="card">
+      <h2>Start a new semester</h2>
+      <p class="muted">Old semester data stays for reports. Students register again for the new one.</p>
+      <details><summary class="btn secondary small">Open form</summary><div style="margin-top:14px">{{ semester_form(None, 'new') }}</div></details>
+    </div>
+    {% endif %}
+    <div class="card flush">
+      <div class="card-head"><h2>All semesters</h2></div>
+      <table class="data"><tbody>
+        {% for s in all_semesters %}
+          <tr><td><b>{{ s.name }}</b><br><small class="muted">{{ s.start_date|nice_date }} &ndash; {{ s.end_date|nice_date }}</small></td>
+            <td class="right">{% if s.is_current %}<span class="pill active">Current</span>{% else %}<a href="{{ url_for('office.reports', semester=s.id) }}">Report</a>{% endif %}</td></tr>
+        {% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Payment history{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Payment history</h1><p>All your transport payments, refunds and passes.</p></div></div>
+
+<div class="card flush">
+  <div class="card-head"><h2>Payments</h2></div>
+  {% if payments %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Date</th><th>Reference</th><th>Semester</th><th>For</th><th>Method</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr>
+          <td class="nowrap">{{ (p.paid_at or p.submitted_at or p.created_at)|nice_date }}</td>
+          <td class="mono">{{ p.reference }}</td>
+          <td>{{ p.semester_name }}</td>
+          <td>{{ "Route change" if p.purpose == 'route_change' else "Semester fee" }} ({{ p.route_code }})</td>
+          <td>{{ p.paid_from or '-' }}</td>
+          <td class="num">{{ p.amount|money }}{% if p.late_fee %}<br><small>incl. late {{ p.late_fee|money }}</small>{% endif %}</td>
+          <td><span class="pill {{ p.status }}">{{ p.status|capitalize }}</span>
+            {% if p.status == 'failed' and p.failure_reason %}<br><small>{{ p.failure_reason }}</small>{% endif %}</td>
+          <td class="right nowrap">
+            {% if p.status in ('paid', 'refunded') %}<a href="{{ url_for('student.receipt', reference=p.reference) }}">Receipt</a>
+            {% elif p.status in ('processing', 'quoted') %}<a href="{{ url_for('student.payment_status', reference=p.reference) }}">Status</a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty">No payments yet.</div>{% endif %}
+</div>
+
+<div class="cols even">
+  <div class="card flush">
+    <div class="card-head"><h2>Refunds</h2></div>
+    {% if refunds %}
+    <table class="data">
+      <thead><tr><th>Date</th><th>Reason</th><th class="num">Amount</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in refunds %}
+        <tr><td class="nowrap">{{ r.created_at|nice_date }}</td><td>{{ r.reason }}</td><td class="num">{{ r.amount|money }}</td>
+          <td><span class="pill {{ r.status }}">{{ "Sent" if r.status == 'completed' else "With office" }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No refunds.</div>{% endif %}
+  </div>
+
+  <div class="card flush">
+    <div class="card-head"><h2>Passes</h2></div>
+    {% if passes %}
+    <table class="data">
+      <thead><tr><th>Code</th><th>Route</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for p in passes %}
+        <tr><td class="mono">{{ p.code }}</td><td>{{ p.route_code }} &middot; {{ p.semester_name }}</td>
+          <td><span class="pill {{ p.status }}">{{ p.status|capitalize }}</span>
+            {% if p.revoke_reason %}<br><small>{{ p.revoke_reason }}</small>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No passes yet.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

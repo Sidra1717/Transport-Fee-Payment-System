@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ route.code if route else "New route" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ "Edit " ~ route.code if route else "New route" }}</h1>
+    {% if route and route.updated_at %}<p>Last changed {{ route.updated_at|nice_datetime }}</p>{% endif %}
+  </div>
+  <a class="btn secondary" href="{{ url_for('office.routes') }}">All routes</a>
+</div>
+
+<div class="cols">
+  <div>
+    <div class="card">
+      <h2>Route details</h2>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row three">
+          <div class="field">
+            <label for="code">Code</label>
+            <input id="code" name="code" type="text" value="{{ form.get('code') or (route.code if route else '') }}" placeholder="R-07" required>
+          </div>
+          <div class="field" style="grid-column: span 2">
+            <label for="name">Area / name</label>
+            <input id="name" name="name" type="text" value="{{ form.get('name') or (route.name if route else '') }}" placeholder="Korangi" required>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="fee">Semester fee (Rs)</label>
+            <input id="fee" name="fee" type="number" min="0" step="100" value="{{ form.get('fee') or (route.fee if route else '') }}" required>
+          </div>
+          {% if route %}
+          <div class="field">
+            <label for="is_active">Shown to students</label>
+            <select id="is_active" name="is_active">
+              <option value="1" {{ 'selected' if route.is_active }}>Yes, active</option>
+              <option value="0" {{ 'selected' if not route.is_active }}>No, hidden</option>
+            </select>
+          </div>
+          {% else %}<input type="hidden" name="is_active" value="1">{% endif %}
+        </div>
+        <button class="btn" type="submit">{{ "Save changes" if route else "Create route" }}</button>
+      </form>
+    </div>
+
+    {% if route %}
+    <div class="card flush" id="stops">
+      <div class="card-head"><h2>Stops</h2><small class="muted">in pickup order</small></div>
+      <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th style="width:70px">Order</th><th>Stop</th><th style="width:130px">Pickup time</th><th></th></tr></thead>
+        <tbody>
+        {% for s in stops %}
+          <tr>
+            <td colspan="4" style="padding:6px 12px">
+              <form method="post" action="{{ url_for('office.update_stop', stop_id=s.id) }}" class="inline-form" style="display:flex;align-items:center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input name="position" type="number" value="{{ s.position }}" style="width:62px">
+                <input name="name" type="text" value="{{ s.name }}" style="flex:1;min-width:140px">
+                <input name="pickup_time" type="time" value="{{ s.pickup_time or '' }}" style="width:120px">
+                <button class="btn small secondary" name="action" value="save" type="submit">Save</button>
+                <button class="btn small danger" name="action" value="delete" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">No stops yet. Add the first one below.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <form method="post" action="{{ url_for('office.add_stop', route_id=route.id) }}" class="inline-form" style="padding:14px 20px;border-top:1px solid var(--line)">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field" style="flex:1;min-width:180px"><label for="new_stop">New stop</label><input id="new_stop" name="name" type="text" required></div>
+        <div class="field"><label for="new_time">Pickup time</label><input id="new_time" name="pickup_time" type="time"></div>
+        <button class="btn secondary" type="submit">Add stop</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if route %}
+  <div class="card" id="buses">
+    <h2>Buses on this route</h2>
+    {% for b in buses %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line-soft)">
+        <span><b class="mono">{{ b.bus_no }}</b> <small class="muted">{{ b.capacity }} seats</small></span>
+        <form method="post" action="{{ url_for('office.delete_bus', bus_id=b.id) }}" data-confirm="Remove bus {{ b.bus_no }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small danger" type="submit">Remove</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="muted">No buses assigned.</p>
+    {% endfor %}
+    <form method="post" action="{{ url_for('office.add_bus', route_id=route.id) }}" style="margin-top:14px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row">
+        <div class="field"><label for="bus_no">Bus no.</label><input id="bus_no" name="bus_no" type="text" placeholder="KB-1701" required></div>
+        <div class="field"><label for="capacity">Seats</label><input id="capacity" name="capacity" type="number" value="50" min="1"></div>
+      </div>
+      <button class="btn secondary block" type="submit">Add bus</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

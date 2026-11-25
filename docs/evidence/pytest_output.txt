@@ -1,0 +1,54 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- E:\Projects\Transport-Fee-Payment-System\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\Projects\Transport-Fee-Payment-System
+collecting ... collected 44 items
+
+tests/test_auth.py::test_tc07_unknown_roll_and_wrong_password_same_message PASSED
+tests/test_auth.py::test_tc07b_lockout_after_five_failures PASSED
+tests/test_auth.py::test_tc07c_unregistered_id_also_locked PASSED
+tests/test_auth.py::test_tc07d_ip_limit_across_many_ids PASSED
+tests/test_auth.py::test_tc21_signup_validation PASSED
+tests/test_auth.py::test_tc22_students_cannot_open_office_pages PASSED
+tests/test_auth.py::test_tc22b_not_logged_in_redirects PASSED
+tests/test_auth.py::test_tc23_post_without_csrf_token_rejected PASSED
+tests/test_auth.py::test_tc24_signup_over_http PASSED
+tests/test_load.py::test_tc09_two_hundred_students_pay 
+200 payments in 3.3s | mean 0.37s | p95 1.09s | max 2.81s
+PASSED
+tests/test_office.py::test_tc25_verify_payment_against_gateway PASSED
+tests/test_office.py::test_tc26_cancel_and_refund PASSED
+tests/test_office.py::test_tc27_roster_and_defaulters PASSED
+tests/test_office.py::test_tc28_office_edits_fee_over_http PASSED
+tests/test_office.py::test_tc29_office_sets_late_fee_rule_over_http PASSED
+tests/test_office.py::test_tc30_office_reconciles_stuck_payment PASSED
+tests/test_office.py::test_tc31_staff_report_incident PASSED
+tests/test_passes.py::test_tc06_valid_pass PASSED
+tests/test_passes.py::test_tc06a_expired_pass PASSED
+tests/test_passes.py::test_tc06b_fake_pass_bad_signature PASSED
+tests/test_passes.py::test_tc06c_signed_but_never_issued PASSED
+tests/test_passes.py::test_tc06d_other_route_pass PASSED
+tests/test_passes.py::test_tc06e_qr_url_is_accepted PASSED
+tests/test_passes.py::test_tc06f_checks_are_logged PASSED
+tests/test_payments.py::test_tc01_pay_before_due_date PASSED
+tests/test_payments.py::test_tc01b_receipt_page PASSED
+tests/test_payments.py::test_tc02_pay_after_due_date_per_day PASSED
+tests/test_payments.py::test_tc02b_late_fee_cap_and_flat_rule PASSED
+tests/test_payments.py::test_tc03_timeout_after_deduction_then_confirmed PASSED
+tests/test_payments.py::test_tc03b_timeout_then_reversed PASSED
+tests/test_payments.py::test_tc03c_request_never_reached_gateway PASSED
+tests/test_payments.py::test_tc04_double_click_sequential PASSED
+tests/test_payments.py::test_tc04b_double_click_concurrent PASSED
+tests/test_payments.py::test_tc04c_double_post_over_http PASSED
+tests/test_payments.py::test_tc08_fee_changed_while_paying PASSED
+tests/test_payments.py::test_tc08b_expired_quote_gets_new_fee PASSED
+tests/test_payments.py::test_tc18_declined_card PASSED
+tests/test_payments.py::test_tc19_invalid_card_details_rejected_before_gateway PASSED
+tests/test_payments.py::test_tc20_cannot_pay_someone_elses_payment PASSED
+tests/test_route_change.py::test_tc05_change_to_dearer_route PASSED
+tests/test_route_change.py::test_tc05b_change_to_cheaper_route_gives_refund PASSED
+tests/test_route_change.py::test_tc05c_stop_change_only PASSED
+tests/test_route_change.py::test_tc05d_cancel_pending_change_keeps_old_pass PASSED
+tests/test_route_change.py::test_tc05e_cannot_have_two_pending_changes PASSED
+
+============================= 44 passed in 22.40s =============================

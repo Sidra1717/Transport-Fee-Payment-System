@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Routes & fees{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Routes &amp; fees</h1><p>Fees are per semester. Changing a fee affects new payments only.</p></div>
+  <a class="btn" href="{{ url_for('office.new_route') }}">Add route</a>
+</div>
+
+<div class="card flush">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Code</th><th>Name</th><th class="num">Fee</th><th class="num">Stops</th><th>Buses</th><th class="num">Students</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for route, stop_count, buses, stats in items %}
+        <tr>
+          <td class="mono"><b>{{ route.code }}</b></td>
+          <td>{{ route.name }}</td>
+          <td class="num">{{ route.fee|money }}</td>
+          <td class="num">{{ stop_count }}</td>
+          <td>{% for b in buses %}<span class="mono">{{ b.bus_no }}</span>{{ ", " if not loop.last }}{% else %}<span class="muted">none</span>{% endfor %}</td>
+          <td class="num">{{ stats.paid_count if stats else 0 }}</td>
+          <td><span class="pill {{ 'active' if route.is_active }}">{{ "Active" if route.is_active else "Hidden" }}</span></td>
+          <td class="right"><a class="btn small secondary" href="{{ url_for('office.edit_route', route_id=route.id) }}">Edit</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">No routes yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

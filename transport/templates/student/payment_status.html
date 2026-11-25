@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Payment {{ payment.reference }}{% endblock %}
+{% block content %}
+<div class="card status-box" style="max-width:620px;margin:10px auto">
+  {% if payment.status == 'paid' %}
+    <svg class="icon" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#e3f3ea"/><path d="M17 29l7 7 15-16" stroke="#1d7a4c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Payment received</h1>
+    <p class="muted">{{ payment.amount|money }} for {{ route.code }} &middot; Ref <span class="mono">{{ payment.reference }}</span></p>
+    <p>Your bus pass is ready.{% if payment.purpose == 'route_change' %} Your old pass has stopped working.{% endif %}</p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <a class="btn yellow" href="{{ url_for('student.bus_pass') }}">Show bus pass</a>
+      <a class="btn secondary" href="{{ url_for('student.receipt', reference=payment.reference) }}">View receipt</a>
+    </div>
+
+  {% elif payment.status == 'processing' %}
+    <div class="spinner" data-poll="4"></div>
+    <h1>Confirming with your bank&hellip;</h1>
+    <p class="muted">Ref <span class="mono">{{ payment.reference }}</span> &middot; {{ payment.amount|money }} via {{ payment.paid_from }}</p>
+    <div class="notice blue" style="text-align:left">
+      <p>The bank didn't reply in time. If money was taken from your account, this page will update once the bank confirms it.
+        If the bank cancelled it, the money is returned and you can try again.</p>
+      <p><b>Please don't pay again.</b> This page refreshes by itself; you can also close it and check later from Home.</p>
+    </div>
+
+  {% elif payment.status == 'failed' %}
+    <svg class="icon" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#fbe7e5"/><path d="M20 20l16 16M36 20L20 36" stroke="#b3261e" stroke-width="4" stroke-linecap="round"/></svg>
+    <h1>Payment not completed</h1>
+    <p>{{ payment.failure_reason or "The payment was not approved." }}</p>
+    <p class="muted">Nothing has been charged for reference <span class="mono">{{ payment.reference }}</span>.</p>
+    <a class="btn" href="{{ url_for('student.pay') }}">Try again</a>
+
+  {% else %}
+    <h1>{{ payment.status_label }}</h1>
+    <p class="muted">Ref <span class="mono">{{ payment.reference }}</span></p>
+    <a class="btn secondary" href="{{ url_for('student.dashboard') }}">Back to home</a>
+  {% endif %}
+</div>
+{% endblock %}

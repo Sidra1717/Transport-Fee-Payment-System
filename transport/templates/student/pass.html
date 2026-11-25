@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}My bus pass{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My bus pass</h1>
+    <p>Show this screen to the bus staff when you board. They scan the QR or type the code.</p>
+  </div>
+</div>
+
+{% set usable = bus_pass.is_usable(today) %}
+<div class="ticket {{ '' if usable else 'revoked' }}">
+  <div class="ticket-top">
+    <div>
+      <div class="t1">POINT BUS PASS</div>
+      <div class="t2">{{ semester.name }} &middot; FAST-NUCES Karachi</div>
+    </div>
+    <div class="route-badge">{{ route.code }}</div>
+  </div>
+  <div class="ticket-body">
+    <div>
+      <div class="name">{{ student.full_name }}</div>
+      <div class="roll">{{ student.login_id }}</div>
+      <dl>
+        <dt>Route</dt><dd>{{ route.name }}</dd>
+        <dt>Stop</dt><dd>{{ stop.name }}</dd>
+        <dt>Valid till</dt><dd>{{ bus_pass.valid_until|nice_date }}</dd>
+      </dl>
+    </div>
+    <div class="qr">{{ qr_svg|safe }}</div>
+  </div>
+  <div class="ticket-cut"></div>
+  <div class="ticket-foot">
+    <span class="code">{{ bus_pass.code }}</span>
+    {% if usable %}<span class="live-clock"><span></span></span>{% endif %}
+  </div>
+</div>
+
+<p class="muted" style="text-align:center;margin-top:14px;font-size:.85rem">
+  The moving clock shows the pass is live and not a screenshot.
+  <a href="{{ url_for('student.change_route') }}">Change route or stop</a>
+</p>
+{% endblock %}

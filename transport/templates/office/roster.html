@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ route.code }} list{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ route.code }} &middot; {{ route.name }}</h1><p>{{ semester.name }} &middot; {{ paid|length }} paid, {{ unpaid|length }} not paid</p></div>
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('office.roster', route=route.id, format='csv') }}">Download CSV</a>
+    <button class="btn secondary" onclick="window.print()">Print</button>
+  </div>
+</div>
+
+<form class="filters no-print" method="get">
+  <select name="route" onchange="this.form.submit()">
+    {% for r in routes %}<option value="{{ r.id }}" {{ 'selected' if r.id == route.id }}>{{ r.code }} - {{ r.name }}</option>{% endfor %}
+  </select>
+  <noscript><button class="btn secondary">Show</button></noscript>
+</form>
+
+<div class="cols even">
+  <div class="card flush">
+    <div class="card-head"><h2>Paid <span class="pill paid">{{ paid|length }}</span></h2></div>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Roll no</th><th>Name</th><th>Stop</th><th>Paid on</th></tr></thead>
+      <tbody>
+      {% for s in paid %}
+        <tr><td class="mono"><a href="{{ url_for('office.student_detail', student_id=s.student_id) }}">{{ s.roll_no }}</a></td><td>{{ s.full_name }}</td><td>{{ s.stop_name }}</td><td class="nowrap">{{ s.paid_at|nice_date }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">Nobody yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div class="card flush">
+    <div class="card-head"><h2>Not paid <span class="pill pending">{{ unpaid|length }}</span></h2></div>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Roll no</th><th>Name</th><th>Stop</th><th>Mobile</th></tr></thead>
+      <tbody>
+      {% for s in unpaid %}
+        <tr><td class="mono"><a href="{{ url_for('office.student_detail', student_id=s.student_id) }}">{{ s.roll_no }}</a></td>
+          <td>{{ s.full_name }}{% if s.replaces_id %} <small class="muted">(moving here)</small>{% endif %}</td><td>{{ s.stop_name }}</td><td>{{ s.phone }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">Everyone registered has paid.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

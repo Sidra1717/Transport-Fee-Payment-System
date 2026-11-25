@@ -1,0 +1,14 @@
+Load test - 2026-11-26 01:21
+Students: 200, concurrent: 40, server: http://127.0.0.1:5052
+Completed payments: 200/200   errors: 0
+Total time: 8.8 s   throughput: 159.0 requests/s
+
+Step              count     mean   median      p95      max   (seconds)
+open sign-up        200    0.088    0.088    0.158    0.211
+sign up             200    0.312    0.299    0.425    0.861
+route page          200    0.090    0.084    0.159    0.289
+choose route        200    0.272    0.217    0.676    1.305
+pay page            200    0.134    0.110    0.292    0.439
+submit payment      200    0.654    0.615    0.915    1.505
+dashboard           200    0.088    0.087    0.159    0.337
+ALL REQUESTS       1400    0.234    0.139    0.677    1.505

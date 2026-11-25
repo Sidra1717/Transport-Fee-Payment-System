@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ semester.name if semester else "Transport" }}</h1>
+    {% if semester %}
+    <p>Fee due by <b>{{ semester.due_date|nice_date }}</b> &middot; Late fee: {{ semester.late_fee_rule_text() }}</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if not semester %}
+  <div class="notice">Transport registration for the next semester hasn't opened yet. Check back later.</div>
+{% else %}
+
+  <ol class="steps">
+    <li class="{{ 'done' if active or pending else 'now' }}">Choose route</li>
+    <li class="{{ 'done' if active else ('now' if pending else '') }}">Pay fee</li>
+    <li class="{{ 'done' if active else '' }}">Get bus pass</li>
+  </ol>
+
+  {% if active %}
+    <div class="card">
+      <div class="hero-status">
+        <div>
+          <span class="pill active">Pass active</span>
+          <div class="big" style="margin-top:6px">{{ active_route.code }} &middot; {{ active_route.name }}</div>
+          <div class="muted">Pickup at {{ active_stop.name }}{% if active_stop.pickup_time %} around {{ active_stop.pickup_time }}{% endif %} &middot; valid until {{ bus_pass.valid_until|nice_date }}</div>
+        </div>
+        <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn yellow" href="{{ url_for('student.bus_pass') }}">Show bus pass</a>
+          <a class="btn secondary" href="{{ url_for('student.change_route') }}">Change route or stop</a>
+        </div>
+      </div>
+    </div>
+
+    {% if pending and pending.is_route_change %}
+      <div class="notice">
+        <p><b>Route change to {{ pending_route.code }} ({{ pending_route.name }}) is waiting for payment.</b>
+          Your current pass keeps working until you pay the difference. Once paid, it stops working and the new one is issued.</p>
+        {% if pending_payment and pending_payment.status == 'processing' %}
+          <p>Your payment is being confirmed with the bank. <a href="{{ url_for('student.payment_status', reference=pending_payment.reference) }}">See status</a></p>
+        {% else %}
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn small" href="{{ url_for('student.pay') }}">Pay the difference</a>
+            <form method="post" action="{{ url_for('student.cancel_change') }}" data-confirm="Cancel this route change?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn small secondary" type="submit">Cancel change</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  {% elif pending %}
+    <div class="cols">
+      <div class="card">
+        <h2>Your choice</h2>
+        <dl class="kv">
+          <dt>Route</dt><dd>{{ pending_route.code }} &middot; {{ pending_route.name }}</dd>
+          <dt>Pickup stop</dt><dd>{{ pending_stop.name }}{% if pending_stop.pickup_time %} ({{ pending_stop.pickup_time }}){% endif %}</dd>
+          <dt>Status</dt><dd><span class="pill pending">Not paid</span></dd>
+        </dl>
+        <hr class="soft">
+        {% if pending_payment and pending_payment.status == 'processing' %}
+          <div class="notice blue"><p><b>We're confirming your payment with the bank.</b> Don't pay again &ndash; you won't be charged twice.
+            <a href="{{ url_for('student.payment_status', reference=pending_payment.reference) }}">See status</a></p></div>
+        {% else %}
+          {% if pending_payment and pending_payment.status == 'failed' %}
+            <div class="notice red"><p>Your last attempt failed: {{ pending_payment.failure_reason }}. You can try again.</p></div>
+          {% endif %}
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn" href="{{ url_for('student.pay') }}">Pay {{ fee_now.total|money }}</a>
+            <a class="btn secondary" href="{{ url_for('student.choose_route') }}">Change route / stop</a>
+          </div>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h3>Amount if you pay today</h3>
+        <div class="amount-box">
+          <table>
+            <tr><td>Semester fee ({{ pending_route.code }})</td><td>{{ fee_now.route_fee|money }}</td></tr>
+            <tr><td>Late fee</td><td>{{ fee_now.late_fee|money }}</td></tr>
+            <tr class="total"><td>Total</td><td>{{ fee_now.total|money }}</td></tr>
+          </table>
+        </div>
+        {% if today > semester.due_date %}
+          <p class="lock-note">The due date has passed, so a late fee applies.</p>
+        {% else %}
+          <p class="lock-note">Pay by {{ semester.due_date|nice_date }} to avoid the late fee.</p>
+        {% endif %}
+      </div>
+    </div>
+
+  {% else %}
+    <div class="card">
+      <h2>You haven't registered for point transport this semester</h2>
+      <p class="muted">Choose the route and stop closest to you. You'll see the full fee before you pay.</p>
+      <a class="btn" href="{{ url_for('student.choose_route') }}">Choose route</a>
+    </div>
+  {% endif %}
+
+  <div class="card flush">
+    <div class="card-head"><h2>Recent payments</h2><a href="{{ url_for('student.history') }}">Full history</a></div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Date</th><th>Reference</th><th>For</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for p in recent %}
+          <tr>
+            <td class="nowrap">{{ (p.paid_at or p.submitted_at or p.created_at)|nice_date }}</td>
+            <td class="mono">{{ p.reference }}</td>
+            <td>{{ "Route change" if p.purpose == 'route_change' else "Semester fee" }} &middot; {{ p.route_code }}</td>
+            <td class="num">{{ p.amount|money }}</td>
+            <td><span class="pill {{ p.status }}">{{ p.status|capitalize }}</span></td>
+            <td class="right">{% if p.status in ('paid', 'refunded') %}<a href="{{ url_for('student.receipt', reference=p.reference) }}">Receipt</a>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty">No payments yet.</div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Pay{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ "Pay route change difference" if registration.is_route_change else "Pay transport fee" }}</h1>
+    <p>{{ semester.name }} &middot; Ref <span class="mono">{{ payment.reference }}</span></p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('student.dashboard') }}">Back</a>
+</div>
+
+<div class="cols">
+  <div class="card" data-tabs>
+    <h2>Payment method</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" class="on" data-panel="tab-card">Card</button>
+      <button type="button" data-panel="tab-wallet">JazzCash / Easypaisa</button>
+      <button type="button" data-panel="tab-raast">Raast QR</button>
+    </div>
+
+    <div class="tab-panel on" id="tab-card">
+      <form method="post" action="{{ url_for('student.submit_payment', reference=payment.reference) }}" data-once autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="method" value="card">
+        <div class="field">
+          <label for="holder">Name on card</label>
+          <input id="holder" name="holder" type="text" value="{{ current_user.full_name }}" required>
+        </div>
+        <div class="field">
+          <label for="card_number">Card number</label>
+          <input id="card_number" name="card_number" type="text" inputmode="numeric" placeholder="4242 4242 4242 4242" class="mono" required>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="expiry">Expiry</label>
+            <input id="expiry" name="expiry" type="text" inputmode="numeric" placeholder="MM/YY" required>
+          </div>
+          <div class="field">
+            <label for="cvv">CVV</label>
+            <input id="cvv" name="cvv" type="password" inputmode="numeric" maxlength="3" required>
+          </div>
+        </div>
+        <button class="btn big block pay-btn" type="submit" data-busy="Processing, please wait...">Pay {{ payment.amount|money }}</button>
+      </form>
+    </div>
+
+    <div class="tab-panel" id="tab-wallet">
+      <form method="post" action="{{ url_for('student.submit_payment', reference=payment.reference) }}" data-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="method" value="wallet">
+        <div class="field">
+          <label for="provider">Wallet</label>
+          <select id="provider" name="provider">
+            {% for p in providers %}<option>{{ p }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="mobile">Wallet mobile number</label>
+          <input id="mobile" name="mobile" type="tel" placeholder="03001234567" value="{{ current_user.phone or '' }}" required>
+          <div class="hint">You'd normally get a prompt on your phone to approve. In sandbox mode it's approved automatically.</div>
+        </div>
+        <button class="btn big block pay-btn" type="submit" data-busy="Waiting for approval...">Pay {{ payment.amount|money }}</button>
+      </form>
+    </div>
+
+    <div class="tab-panel" id="tab-raast">
+      <div class="raast-box">
+        <div class="qr">{{ raast_qr|safe }}</div>
+        <div style="flex:1;min-width:200px">
+          <p>Scan with any banking app that supports Raast. The amount and reference are already in the code.</p>
+          <form method="post" action="{{ url_for('student.submit_payment', reference=payment.reference) }}" data-once>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="method" value="raast">
+            <div class="field">
+              <label for="bank">Paid from</label>
+              <select id="bank" name="bank">
+                {% for b in banks %}<option>{{ b }}</option>{% endfor %}
+              </select>
+            </div>
+            <button class="btn block pay-btn" type="submit" data-busy="Checking...">I've paid {{ payment.amount|money }}</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <details class="sandbox" style="margin-top:18px">
+      <summary>Sandbox test numbers</summary>
+      <table>
+        {% for number, what in sandbox %}<tr><td>{{ number }}</td><td>{{ what }}</td></tr>{% endfor %}
+      </table>
+      <div style="margin-top:4px">Any future expiry and any 3-digit CVV work.</div>
+    </details>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Summary</h3>
+      <dl class="kv" style="margin-bottom:14px">
+        <dt>Student</dt><dd>{{ current_user.full_name }} <span class="mono muted">{{ current_user.login_id }}</span></dd>
+        <dt>Route</dt><dd>{{ route.code }} &middot; {{ route.name }}</dd>
+        <dt>Stop</dt><dd>{{ stop.name }}</dd>
+      </dl>
+      <div class="amount-box">
+        <table>
+          {% if change_quote %}
+            <tr><td>{{ change_quote.old_route.code }} fee</td><td>{{ change_quote.old_fee|money }}</td></tr>
+            <tr><td>{{ route.code }} fee</td><td>{{ change_quote.new_fee|money }}</td></tr>
+            <tr><td>Difference for {{ change_quote.remaining_days }} of {{ change_quote.total_days }} days left</td><td>{{ payment.route_fee|money }}</td></tr>
+          {% else %}
+            <tr><td>Semester fee</td><td>{{ payment.route_fee|money }}</td></tr>
+            <tr><td>Late fee</td><td>{{ payment.late_fee|money }}</td></tr>
+          {% endif %}
+          <tr class="total"><td>To pay</td><td>{{ payment.amount|money }}</td></tr>
+        </table>
+      </div>
+      <p class="lock-note">This amount is held for you for <b data-expires="{{ payment.quote_expires_at.isoformat() }}" data-now="{{ now.isoformat() }}">15:00</b>
+        even if the office changes the fee in the meantime.</p>
+    </div>
+    <div class="notice blue">
+      <p>If the bank takes long to reply, don't pay again. We check with the bank and you will never be charged twice for this reference.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

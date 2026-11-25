@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Students</h1><p>Search by roll number or name.</p></div></div>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="23K-0412 or name" autofocus>
+  <button class="btn secondary" type="submit">Search</button>
+</form>
+
+<div class="card flush">
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Roll no</th><th>Name</th><th>Email</th><th>Mobile</th><th>Registered</th><th></th></tr></thead>
+    <tbody>
+    {% for s in rows %}
+      <tr>
+        <td class="mono">{{ s.login_id }}</td><td>{{ s.full_name }}</td><td>{{ s.email }}</td><td>{{ s.phone }}</td>
+        <td>{{ s.created_at|nice_date }}</td>
+        <td class="right"><a class="btn small secondary" href="{{ url_for('office.student_detail', student_id=s.id) }}">Open</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">No students found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

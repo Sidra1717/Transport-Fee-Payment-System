@@ -1,0 +1,15 @@
+{
+  "_note": "Fill this in, then run:  python docs/build_docs.py   - every PDF cover page and the Gantt chart use these values.",
+  "group_no": "G-__",
+  "course": "Software Engineering",
+  "instructor": "Muhammed Khalid",
+  "campus": "FAST-NUCES Karachi",
+  "submission_date": "__ December 2026",
+  "github": "https://github.com/Sidra1717/Transport-Fee-Payment-System",
+  "members": [
+    {"id": "M1", "name": "Member 1 name", "roll": "2xK-xxxx", "role": "Team lead, payments & gateway (constraint A)"},
+    {"id": "M2", "name": "Member 2 name", "roll": "2xK-xxxx", "role": "Student module & UI, requirements"},
+    {"id": "M3", "name": "Member 3 name", "roll": "2xK-xxxx", "role": "Transport office module, reports, testing"},
+    {"id": "M4", "name": "Member 4 name", "roll": "2xK-xxxx", "role": "Bus staff module, security, deployment"}
+  ]
+}

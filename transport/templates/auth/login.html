@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-side">
+    <h2>Point bus fee, paid online.</h2>
+    <p>No more challans, bank queues or waiting for a stamped copy.</p>
+    <ul>
+      <li>Pick your route and pickup stop</li>
+      <li>Pay by card, JazzCash / Easypaisa or Raast</li>
+      <li>Get your receipt and bus pass on your phone right away</li>
+    </ul>
+    <div class="stripe"></div>
+  </div>
+
+  <div class="auth-form">
+    <h1>Log in</h1>
+    <p class="muted">Students use their roll number. Staff use their staff ID.</p>
+    <form method="post" data-once>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="login_id">Roll number / staff ID</label>
+        <input id="login_id" name="login_id" type="text" value="{{ login_id }}" placeholder="23K-0412"
+               autocomplete="username" autocapitalize="characters" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn block" type="submit" data-busy="Checking...">Log in</button>
+    </form>
+    <p style="margin-top:16px">New student? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+
+    <div class="demo-logins">
+      Demo accounts (password in brackets):<br>
+      Student <code>23K-0412</code> (Student@123) &middot; Office <code>TO-01</code> (Staff@123) &middot; Bus staff <code>BS-01</code> (Staff@123)
+    </div>
+  </div>
+</div>
+{% endblock %}

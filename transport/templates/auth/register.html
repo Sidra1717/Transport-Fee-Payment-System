@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% macro field(name, label, type="text", hint=None, placeholder="", auto="") %}
+  <div class="field {{ 'has-error' if errors.get(name) }}">
+    <label for="{{ name }}">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" placeholder="{{ placeholder }}"
+           value="{{ form.get(name, '') if type != 'password' }}" autocomplete="{{ auto }}" required>
+    {% if errors.get(name) %}<div class="err">{{ errors[name] }}</div>
+    {% elif hint %}<div class="hint">{{ hint }}</div>{% endif %}
+  </div>
+{% endmacro %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-side">
+    <h2>Create your transport account</h2>
+    <p>You only need to do this once. Next semester just log in and pay.</p>
+    <ul>
+      <li>Use the roll number on your university card</li>
+      <li>Your phone number is used if the bus timing changes</li>
+    </ul>
+    <div class="stripe"></div>
+  </div>
+  <div class="auth-form">
+    <h1>Sign up</h1>
+    <form method="post" data-once novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ field("roll_no", "Roll number", placeholder="23K-0412", hint="Format: 23K-0412", auto="username") }}
+      {{ field("full_name", "Full name", auto="name") }}
+      <div class="row">
+        {{ field("email", "Email", type="email", placeholder="k230412@nu.edu.pk", auto="email") }}
+        {{ field("phone", "Mobile", type="tel", placeholder="03001234567", auto="tel") }}
+      </div>
+      <div class="row">
+        {{ field("password", "Password", type="password", hint="8+ characters, letters and numbers", auto="new-password") }}
+        {{ field("confirm", "Confirm password", type="password", auto="new-password") }}
+      </div>
+      <button class="btn block" type="submit">Create account</button>
+    </form>
+    <p style="margin-top:16px">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}
